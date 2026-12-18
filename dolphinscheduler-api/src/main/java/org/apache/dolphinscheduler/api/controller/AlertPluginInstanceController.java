@@ -36,7 +36,6 @@ import org.apache.dolphinscheduler.api.vo.AlertPluginInstanceVO;
 import org.apache.dolphinscheduler.common.constants.Constants;
 import org.apache.dolphinscheduler.dao.entity.AlertPluginInstance;
 import org.apache.dolphinscheduler.dao.entity.User;
-import org.apache.dolphinscheduler.plugin.task.api.utils.ParameterUtils;
 
 import java.util.List;
 
@@ -124,7 +123,7 @@ public class AlertPluginInstanceController extends BaseController {
      */
     @Operation(summary = "updateAlertPluginInstance", description = "UPDATE_ALERT_PLUGIN_INSTANCE_NOTES")
     @Parameters({
-            @Parameter(name = "alertPluginInstanceId", description = "ALERT_PLUGIN_INSTANCE_ID", required = true, schema = @Schema(implementation = int.class, example = "100")),
+            @Parameter(name = "id", description = "ALERT_PLUGIN_INSTANCE_ID", example = "100"),
             @Parameter(name = "instanceName", description = "ALERT_PLUGIN_INSTANCE_NAME", required = true, schema = @Schema(implementation = String.class, example = "DING TALK")),
             @Parameter(name = "pluginInstanceParams", description = "ALERT_PLUGIN_INSTANCE_PARAMS", required = true, schema = @Schema(implementation = String.class, example = "ALERT_PLUGIN_INSTANCE_PARAMS"))
     })
@@ -243,7 +242,6 @@ public class AlertPluginInstanceController extends BaseController {
                                                               @RequestParam("pageNo") Integer pageNo,
                                                               @RequestParam("pageSize") Integer pageSize) {
         checkPageParams(pageNo, pageSize);
-        searchVal = ParameterUtils.handleEscapes(searchVal);
         PageInfo<AlertPluginInstanceVO> alertPluginInstanceVOPageInfo =
                 alertPluginInstanceService.listPaging(loginUser, searchVal, pageNo, pageSize);
         return Result.success(alertPluginInstanceVOPageInfo);

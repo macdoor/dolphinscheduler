@@ -64,7 +64,8 @@
         FROM t_ds_tenant t,t_ds_queue q
         WHERE t.queue_id = q.id
         <if test="searchVal != null and searchVal != ''">
-            and t.tenant_code like concat('%', #{searchVal}, '%')
+            <bind name="searchPattern" value="@org.apache.dolphinscheduler.dao.utils.LikeUtils@containsPattern(searchVal)" />
+            and t.tenant_code like #{searchPattern} ESCAPE '!'
         </if>
         <if test="ids != null and ids.size() > 0">
             and t.id in
@@ -100,4 +101,15 @@
         from t_ds_tenant
         where tenant_code = #{tenantCode} limit 1
     </select>
+    <select id="queryByProject" resultType="org.apache.dolphinscheduler.dao.entity.Tenant">
+        select resource.* from t_ds_tenant resource
+        where exists (
+            select 1 from t_ds_project_resource_authorization grant_auth
+            where grant_auth.project_code = #{projectCode}
+                and grant_auth.resource_type = 'TENANT'
+                and grant_auth.resource_key = concat('', resource.id)
+        )
+        order by resource.id
+    </select>
+
 </mapper>

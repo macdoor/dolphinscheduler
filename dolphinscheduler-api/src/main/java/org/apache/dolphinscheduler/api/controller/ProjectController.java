@@ -35,7 +35,6 @@ import org.apache.dolphinscheduler.api.service.ProjectService;
 import org.apache.dolphinscheduler.api.utils.Result;
 import org.apache.dolphinscheduler.common.constants.Constants;
 import org.apache.dolphinscheduler.dao.entity.User;
-import org.apache.dolphinscheduler.plugin.task.api.utils.ParameterUtils;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -162,7 +161,6 @@ public class ProjectController extends BaseController {
                                          @RequestParam("pageNo") Integer pageNo) {
 
         checkPageParams(pageNo, pageSize);
-        searchVal = ParameterUtils.handleEscapes(searchVal);
         return projectService.queryProjectListPaging(loginUser, pageSize, pageNo, searchVal);
     }
 
@@ -193,7 +191,6 @@ public class ProjectController extends BaseController {
                                                             @RequestParam("pageNo") Integer pageNo) {
 
         checkPageParams(pageNo, pageSize);
-        searchVal = ParameterUtils.handleEscapes(searchVal);
         return projectService.queryProjectWithAuthorizedLevelListPaging(userId, loginUser, pageSize, pageNo,
                 searchVal);
     }
@@ -333,6 +330,6 @@ public class ProjectController extends BaseController {
     @ResponseStatus(HttpStatus.OK)
     @ApiException(LOGIN_USER_QUERY_PROJECT_LIST_PAGING_ERROR)
     public Result queryAllProjectListForDependent(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser) {
-        return projectService.queryAllProjectListForDependent();
+        return projectService.queryAllProjectListForDependent(loginUser);
     }
 }

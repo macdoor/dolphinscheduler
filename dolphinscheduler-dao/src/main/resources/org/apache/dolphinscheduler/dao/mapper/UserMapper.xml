@@ -56,7 +56,8 @@
         left join t_ds_queue q on t.queue_id = q.id
         where 1=1
         <if test="userName!=null and userName != ''">
-            and u.user_name like concat ('%', #{userName}, '%')
+            <bind name="searchPattern" value="@org.apache.dolphinscheduler.dao.utils.LikeUtils@containsPattern(userName)" />
+            and u.user_name like #{searchPattern} ESCAPE '!'
         </if>
         order by u.update_time desc
     </select>
@@ -126,8 +127,12 @@
         <include refid="baseSqlV2">
             <property name="alias" value="u"/>
         </include>
-        from t_ds_user u, t_ds_relation_project_user rel
-        where u.id = rel.user_id and rel.project_id = #{projectId}
+        from t_ds_user u
+        where exists (
+            select 1 from t_ds_project_user_permission permission
+            join t_ds_project project on project.code = permission.project_code
+            where permission.user_id = u.id and project.id = #{projectId}
+        )
     </select>
     <select id="queryEnabledUsers" resultType="org.apache.dolphinscheduler.dao.entity.User">
         select id, user_name

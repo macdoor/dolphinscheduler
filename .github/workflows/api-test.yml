@@ -34,7 +34,7 @@ concurrency:
 jobs:
   paths-filter:
     name: API-Test-Path-Filter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       not-ignore: ${{ steps.filter.outputs.not-ignore }}
     steps:
@@ -51,7 +51,7 @@ jobs:
     name: API-Test-Build
     needs: paths-filter
     if: ${{ (needs.paths-filter.outputs.not-ignore == 'true') || (github.event_name == 'push') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - run: df -h
@@ -87,6 +87,17 @@ jobs:
           -Pdocker,staging \
           -Ddocker.tag=ci \
           -Danalyze.skip=true
+      - name: Export Project Maven Artifacts
+        run: |
+          tar --exclude='*-sources.jar' --exclude='*-shade.jar' \
+            -czf /tmp/api-test-maven-artifacts.tar.gz \
+            -C "$HOME/.m2/repository" org/apache/dolphinscheduler
+      - uses: actions/upload-artifact@v6
+        name: Upload Project Maven Artifacts
+        with:
+          name: api-test-maven-artifacts
+          path: /tmp/api-test-maven-artifacts.tar.gz
+          retention-days: 1
       - name: Export Docker Images
         run: |
           docker save apache/dolphinscheduler-standalone-server:ci -o /tmp/standalone-image.tar \
@@ -100,7 +111,7 @@ jobs:
   api-test:
     name: ${{ matrix.case.name }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       matrix:
@@ -144,7 +155,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: 11
-          distribution: 'adopt'
+          distribution: 'temurin'
       - name: Collect Workflow Metrics
         uses: ./.github/actions/actions-workflow-metrics
       - name: Cache local Maven repository
@@ -153,6 +164,15 @@ jobs:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}-api-test
           restore-keys: ${{ runner.os }}-maven-
+      - uses: actions/download-artifact@v8
+        name: Download Project Maven Artifacts
+        with:
+          name: api-test-maven-artifacts
+          path: /tmp
+      - name: Restore Project Maven Artifacts
+        run: |
+          mkdir -p "$HOME/.m2/repository"
+          tar -xzf /tmp/api-test-maven-artifacts.tar.gz -C "$HOME/.m2/repository"
       - uses: actions/download-artifact@v8
         name: Download Docker Images
         with:
@@ -165,7 +185,7 @@ jobs:
         run: df -h
       - name: Run Test
         run: |
-          ./mvnw -B -f dolphinscheduler-api-test/pom.xml -am \
+          ./mvnw -B -nsu -f dolphinscheduler-api-test/pom.xml -am \
             -DfailIfNoTests=false \
             -Dspotless.skip=true \
             -Dtest=${{ matrix.case.class }} test
@@ -178,7 +198,7 @@ jobs:
           retention-days: 1
   result:
     name: API-Test-Result
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [ api-test, paths-filter ]
     if: always()

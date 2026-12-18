@@ -34,7 +34,6 @@ import org.apache.dolphinscheduler.api.utils.Result;
 import org.apache.dolphinscheduler.common.constants.Constants;
 import org.apache.dolphinscheduler.dao.entity.AlertGroup;
 import org.apache.dolphinscheduler.dao.entity.User;
-import org.apache.dolphinscheduler.plugin.task.api.utils.ParameterUtils;
 
 import java.util.List;
 
@@ -104,9 +103,10 @@ public class AlertGroupController extends BaseController {
     @GetMapping(value = "/list")
     @ResponseStatus(HttpStatus.OK)
     @ApiException(QUERY_ALL_ALERTGROUP_ERROR)
-    public Result<List<AlertGroup>> list(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser) {
+    public Result<List<AlertGroup>> list(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser,
+                                         @RequestParam(value = "projectCode", required = false) Long projectCode) {
 
-        List<AlertGroup> alertGroups = alertGroupService.queryAllAlertGroup(loginUser);
+        List<AlertGroup> alertGroups = alertGroupService.queryAllAlertGroup(loginUser, projectCode);
         return Result.success(alertGroups);
     }
 
@@ -133,7 +133,6 @@ public class AlertGroupController extends BaseController {
                                                    @RequestParam("pageNo") Integer pageNo,
                                                    @RequestParam("pageSize") Integer pageSize) {
         checkPageParams(pageNo, pageSize);
-        searchVal = ParameterUtils.handleEscapes(searchVal);
         PageInfo<AlertGroup> alertGroupPageInfo = alertGroupService.listPaging(loginUser, searchVal, pageNo, pageSize);
         return Result.success(alertGroupPageInfo);
     }
@@ -227,7 +226,7 @@ public class AlertGroupController extends BaseController {
     public Result verifyGroupName(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser,
                                   @RequestParam(value = "groupName") String groupName) {
 
-        boolean exist = alertGroupService.existGroupName(groupName);
+        boolean exist = alertGroupService.existGroupName(loginUser, groupName);
         Result result = new Result();
         if (exist) {
             log.error("group {} has exist, can't create again.", groupName);

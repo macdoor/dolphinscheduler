@@ -33,7 +33,6 @@ import org.apache.dolphinscheduler.api.utils.Result;
 import org.apache.dolphinscheduler.common.constants.Constants;
 import org.apache.dolphinscheduler.dao.entity.Tenant;
 import org.apache.dolphinscheduler.dao.entity.User;
-import org.apache.dolphinscheduler.plugin.task.api.utils.ParameterUtils;
 
 import java.util.List;
 
@@ -115,7 +114,6 @@ public class TenantController extends BaseController {
                                                           @RequestParam("pageNo") Integer pageNo,
                                                           @RequestParam("pageSize") Integer pageSize) {
         checkPageParams(pageNo, pageSize);
-        searchVal = ParameterUtils.handleEscapes(searchVal);
         PageInfo<Tenant> tenantPageInfo = tenantService.queryTenantList(loginUser, searchVal, pageNo, pageSize);
         return Result.success(tenantPageInfo);
     }
@@ -130,8 +128,9 @@ public class TenantController extends BaseController {
     @GetMapping(value = "/list")
     @ResponseStatus(HttpStatus.OK)
     @ApiException(QUERY_TENANT_LIST_ERROR)
-    public Result<List<Tenant>> queryTenantList(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser) {
-        List<Tenant> tenants = tenantService.queryTenantList(loginUser);
+    public Result<List<Tenant>> queryTenantList(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser,
+                                                @RequestParam(value = "projectCode", required = false) Long projectCode) {
+        List<Tenant> tenants = tenantService.queryTenantList(loginUser, projectCode);
         return Result.success(tenants);
     }
 
@@ -203,7 +202,7 @@ public class TenantController extends BaseController {
     @ApiException(VERIFY_OS_TENANT_CODE_ERROR)
     public Result<Boolean> verifyTenantCode(@Parameter(hidden = true) @RequestAttribute(value = Constants.SESSION_USER) User loginUser,
                                             @RequestParam(value = "tenantCode") String tenantCode) {
-        tenantService.verifyTenantCode(tenantCode);
+        tenantService.verifyTenantCode(loginUser, tenantCode);
         return Result.success(true);
     }
 

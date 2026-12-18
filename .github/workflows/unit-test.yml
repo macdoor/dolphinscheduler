@@ -28,7 +28,7 @@ concurrency:
 jobs:
   paths-filter:
     name: Unit-Test-Path-Filter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       not-ignore: ${{ steps.filter.outputs.not-ignore }}
     steps:
@@ -44,7 +44,7 @@ jobs:
 
   sanity-check:
     name: Sanity Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: paths-filter
     if: ${{ needs.paths-filter.outputs.not-ignore == 'true' }}
     steps:
@@ -63,7 +63,7 @@ jobs:
 
   generate-matrix:
     name: Generate Module Matrix
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: paths-filter
     if: ${{ needs.paths-filter.outputs.not-ignore == 'true' }}
     outputs:
@@ -100,11 +100,14 @@ jobs:
     name: Unit-Test (${{ matrix.module }} | Java ${{ matrix.java }})
     needs: [ paths-filter, generate-matrix, sanity-check ]
     if: ${{ needs.paths-filter.outputs.not-ignore == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         java: [ '8', '11' ]
         module: ${{ fromJSON(needs.generate-matrix.outputs.matrix).module }}
+    env:
+      # The Registry parent POM has no tests. Run the etcd plugin in that matrix entry.
+      MAVEN_TEST_MODULE: ${{ matrix.module == 'dolphinscheduler-registry' && ':dolphinscheduler-registry-etcd' || matrix.module }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
@@ -118,7 +121,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: ${{ matrix.java }}
-          distribution: 'adopt'
+          distribution: 'temurin'
 
       - name: Cache Maven Wrapper
         uses: actions/cache@v5
@@ -139,7 +142,7 @@ jobs:
         run: |
           export MAVEN_OPTS="-Xmx14g -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=1024m"
           ./mvnw install -B \
-            -pl "dolphinscheduler-bom,${{ matrix.module }}" \
+            -pl "dolphinscheduler-bom,$MAVEN_TEST_MODULE" \
             -am \
             -DskipTests=true \
             -Dspotless.skip=true \
@@ -153,7 +156,7 @@ jobs:
         run: |
           export MAVEN_OPTS="-Xmx14g -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=1024m"
           ./mvnw verify -B \
-            -pl "${{ matrix.module }}" \
+            -pl "$MAVEN_TEST_MODULE" \
             -Dmaven.test.skip=false \
             -Dspotless.skip=true \
             -DskipUT=false \
@@ -173,7 +176,7 @@ jobs:
 
   result:
     name: Unit Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [ unit-test, paths-filter, sanity-check ]
     if: always()

@@ -57,7 +57,8 @@
             )
         </if>
         <if test="name != null and name != ''">
-            and name like concat ('%', #{name}, '%')
+            <bind name="searchPattern" value="@org.apache.dolphinscheduler.dao.utils.LikeUtils@containsPattern(name)" />
+            and name like #{searchPattern} ESCAPE '!'
         </if>
         order by update_time desc
     </select>
@@ -121,7 +122,8 @@
         join t_ds_user u on d.user_id = u.id
         where 1 =1
         <if test="name != null and name != ''">
-            and d.name like concat ('%', #{name}, '%')
+            <bind name="searchPattern" value="@org.apache.dolphinscheduler.dao.utils.LikeUtils@containsPattern(name)" />
+            and d.name like #{searchPattern} ESCAPE '!'
         </if>
         <if test="dataSourceIds != null and dataSourceIds.size() > 0">
             and d.id in
@@ -130,6 +132,18 @@
             </foreach>
         </if>
         order by update_time desc
+    </select>
+
+    <select id="queryByProject" resultType="org.apache.dolphinscheduler.dao.entity.DataSource">
+        select resource.id, resource.name, resource.note, resource.type
+        from t_ds_datasource resource
+        where exists (
+            select 1 from t_ds_project_resource_authorization grant_auth
+            where grant_auth.project_code = #{projectCode}
+                and grant_auth.resource_type = 'DATASOURCE'
+                and grant_auth.resource_key = concat('', resource.id)
+        )
+        order by resource.id
     </select>
 
 </mapper>
